@@ -46,6 +46,51 @@ const courseModeLabel = document.getElementById('course-mode');
 // FREE COURSES CONFIGURATION
 const FREE_COURSES = ['nun_sakina_intro', 'izhar', 'mad_ewad', 'lam'];
 
+// PRO MODAL FOR LOCKED CONTENT
+function showProModal() {
+    // Check if modal already exists
+    let modal = document.getElementById('pro-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'pro-modal';
+        modal.innerHTML = `
+            <div class="pro-modal-overlay" onclick="closeProModal()">
+                <div class="pro-modal-content" onclick="event.stopPropagation()">
+                    <button class="pro-modal-close" onclick="closeProModal()">&times;</button>
+                    <div class="pro-modal-icon">🔒</div>
+                    <h2 class="pro-modal-title">Contenu Réservé aux Membres PRO</h2>
+                    <p class="pro-modal-text">Ce cours fait partie de notre programme complet. Débloquez l'accès à tous les cours de Tajweed avec un abonnement PRO.</p>
+                    <a href="https://www.itqanpro.fr/produit/itqan-pro-solution-complete-de-tajwid-et-memorisation-guidee/" target="_blank" class="pro-modal-btn">
+                        ✨ Obtenir l'accès PRO
+                    </a>
+                </div>
+            </div>
+        `;
+        // Add styles
+        const style = document.createElement('style');
+        style.textContent = `
+            .pro-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 10000; animation: fadeIn 0.2s ease; }
+            .pro-modal-content { background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 20px; padding: 40px; max-width: 400px; text-align: center; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.5); border: 1px solid rgba(212, 175, 55, 0.3); }
+            .pro-modal-close { position: absolute; top: 15px; right: 20px; background: none; border: none; color: #888; font-size: 28px; cursor: pointer; transition: color 0.2s; }
+            .pro-modal-close:hover { color: #fff; }
+            .pro-modal-icon { font-size: 60px; margin-bottom: 20px; }
+            .pro-modal-title { color: #d4af37; font-size: 1.5rem; margin-bottom: 15px; font-weight: 700; }
+            .pro-modal-text { color: #aaa; font-size: 1rem; line-height: 1.6; margin-bottom: 25px; }
+            .pro-modal-btn { display: inline-block; background: linear-gradient(135deg, #d4af37, #f4d03f); color: #1a1a2e; padding: 15px 35px; border-radius: 30px; text-decoration: none; font-weight: 700; font-size: 1.1rem; transition: all 0.3s ease; box-shadow: 0 5px 20px rgba(212, 175, 55, 0.4); }
+            .pro-modal-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(212, 175, 55, 0.6); }
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        `;
+        document.head.appendChild(style);
+        document.body.appendChild(modal);
+    }
+    modal.style.display = 'block';
+}
+
+function closeProModal() {
+    const modal = document.getElementById('pro-modal');
+    if (modal) modal.style.display = 'none';
+}
+
 /* --- DATA MAPPING HELPER --- */
 function getAllCourses() {
     // Maps ID strings to Global Variables from course files
@@ -247,7 +292,7 @@ function showPortal() {
 
                 const cardClass = isLocked ? 'dark-card locked-card' : 'dark-card';
                 // If locked, clicking triggers alert (or login modal). If free/unlocked, start course.
-                const clickAction = isLocked ? "alert('🔒 Ce cours est réservé aux membres PRO. Connectez-vous pour y accéder.')" : `startCourse('${id}')`;
+                const clickAction = isLocked ? "showProModal()" : `startCourse('${id}')`;
                 const labelColor = isLocked ? "color:#aaa" : "";
 
                 // Add option to select (disabled if locked? usually keep enabled but show lock, but simpler to just show visual indicator in dropdown too?)
@@ -343,7 +388,7 @@ function startCourse(dataOrId) {
         // ENFORCE LOCK
         // For Demo: Assume always not logged in / Guest
         if (!FREE_COURSES.includes(dataOrId)) {
-            alert('🔒 Ce cours est réservé aux membres PRO. Connectez-vous pour y accéder.');
+            showProModal();
             return;
         }
 

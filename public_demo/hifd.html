@@ -138,6 +138,17 @@
             color: #fff;
         }
 
+        .nav-item.locked {
+            opacity: 0.5;
+            color: #888;
+            cursor: not-allowed;
+        }
+
+        .nav-item.locked:hover {
+            background: rgba(255, 255, 255, 0.05);
+            padding-left: 20px;
+        }
+
         .sidebar-footer {
             padding: 20px;
             border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -1222,6 +1233,49 @@
         let isLooping = false;
         let activeRecorders = {};
         const ITQAN_STORAGE_KEY = "itqan_wp_data_v2_clean";
+        const FREE_SURAHS = [114, 113, 112, 111, 110]; // 5 dernières sourates gratuites
+
+        // PRO MODAL FOR LOCKED CONTENT
+        function showProModal() {
+            let modal = document.getElementById('pro-modal-hifz');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'pro-modal-hifz';
+                modal.innerHTML = `
+                    <div class="pro-modal-overlay" onclick="closeProModal()">
+                        <div class="pro-modal-content" onclick="event.stopPropagation()">
+                            <button class="pro-modal-close" onclick="closeProModal()">&times;</button>
+                            <div class="pro-modal-icon">🔒</div>
+                            <h2 class="pro-modal-title">Contenu Réservé aux Membres PRO</h2>
+                            <p class="pro-modal-text">Cette sourate fait partie de notre programme complet. Débloquez l'accès à toutes les sourates avec un abonnement PRO.</p>
+                            <a href="https://www.itqanpro.fr/produit/itqan-pro-solution-complete-de-tajwid-et-memorisation-guidee/" target="_blank" class="pro-modal-btn">
+                                ✨ Obtenir l'accès PRO
+                            </a>
+                        </div>
+                    </div>
+                `;
+                const style = document.createElement('style');
+                style.textContent = `
+                    .pro-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 10000; animation: proFadeIn 0.2s ease; }
+                    .pro-modal-content { background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 20px; padding: 40px; max-width: 400px; text-align: center; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.5); border: 1px solid rgba(212, 175, 55, 0.3); }
+                    .pro-modal-close { position: absolute; top: 15px; right: 20px; background: none; border: none; color: #888; font-size: 28px; cursor: pointer; transition: color 0.2s; }
+                    .pro-modal-close:hover { color: #fff; }
+                    .pro-modal-icon { font-size: 60px; margin-bottom: 20px; }
+                    .pro-modal-title { color: #d4af37; font-size: 1.5rem; margin-bottom: 15px; font-weight: 700; }
+                    .pro-modal-text { color: #aaa; font-size: 1rem; line-height: 1.6; margin-bottom: 25px; }
+                    .pro-modal-btn { display: inline-block; background: linear-gradient(135deg, #d4af37, #f4d03f); color: #1a1a2e; padding: 15px 35px; border-radius: 30px; text-decoration: none; font-weight: 700; font-size: 1.1rem; transition: all 0.3s ease; box-shadow: 0 5px 20px rgba(212, 175, 55, 0.4); }
+                    .pro-modal-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(212, 175, 55, 0.6); }
+                    @keyframes proFadeIn { from { opacity: 0; } to { opacity: 1; } }
+                `;
+                document.head.appendChild(style);
+                document.body.appendChild(modal);
+            }
+            modal.style.display = 'block';
+        }
+        function closeProModal() {
+            const modal = document.getElementById('pro-modal-hifz');
+            if (modal) modal.style.display = 'none';
+        }
         let userData = { notes: {}, loops: {}, checkboxes: {}, surahDates: {} };
 
         // --- FONCTIONS UI ---
@@ -1790,12 +1844,67 @@
         async function fetchAllData() {
             console.log(`✅ ${window.APP_DATA.surahs.length} sourates chargées (inlined)`);
             renderSidebar();
-            loadSurah(87);
+            loadSurah(114); // Default to free Surah An-Nas
         }
 
-        function renderSidebar() { const m = document.getElementById('sidebar-links'); m.innerHTML = ""; window.APP_DATA.surahs.forEach(s => { const d = document.createElement('div'); d.className = 'nav-item'; d.id = `nav-${s.num}`; d.textContent = `${s.num}. ${s.name}`; d.onclick = () => { loadSurah(s.num); if (window.innerWidth <= 950) toggleMenu() }; m.appendChild(d); }); }
+
+        function renderSidebar() {
+            const m = document.getElementById('sidebar-links');
+            m.innerHTML = "";
+
+            // First: Add "Accès Gratuit ✨" section with free surahs at top
+            const freeTitle = document.createElement('div');
+            freeTitle.className = 'nav-section-title';
+            freeTitle.style.cssText = 'padding: 15px 20px; color: gold; font-weight: bold; font-size: 0.9rem;';
+            freeTitle.textContent = '✨ ACCÈS GRATUIT';
+            m.appendChild(freeTitle);
+
+            // Get free surahs from data and display them first (sorted descending: 114, 113, 112, 111, 110)
+            const freeSurahsData = window.APP_DATA.surahs.filter(s => FREE_SURAHS.includes(s.num)).sort((a, b) => b.num - a.num);
+            freeSurahsData.forEach(s => {
+                const d = document.createElement('div');
+                d.className = 'nav-item free';
+                d.id = `nav-free-${s.num}`;
+                d.innerHTML = `${s.num}. ${s.name}`;
+                d.onclick = () => {
+                    loadSurah(s.num);
+                    if (window.innerWidth <= 950) toggleMenu();
+                };
+                m.appendChild(d);
+            });
+
+            // Separator: All surahs section
+            const allTitle = document.createElement('div');
+            allTitle.className = 'nav-section-title';
+            allTitle.style.cssText = 'padding: 15px 20px; opacity: 0.6; font-size: 0.9rem; margin-top: 10px;';
+            allTitle.textContent = 'TOUTES LES SOURATES';
+            m.appendChild(allTitle);
+
+            // All surahs (sorted by num ascending for traditional order)
+            window.APP_DATA.surahs.slice().sort((a, b) => a.num - b.num).forEach(s => {
+                const d = document.createElement('div');
+                const isLocked = !FREE_SURAHS.includes(s.num);
+                d.className = 'nav-item' + (isLocked ? ' locked' : '');
+                d.id = `nav-${s.num}`;
+                d.innerHTML = isLocked ? `🔒 ${s.num}. ${s.name}` : `${s.num}. ${s.name}`;
+                d.onclick = () => {
+                    if (isLocked) {
+                        showProModal();
+                        return;
+                    }
+                    loadSurah(s.num);
+                    if (window.innerWidth <= 950) toggleMenu();
+                };
+                m.appendChild(d);
+            });
+        }
 
         function loadSurah(num) {
+            // Security: block non-free surahs
+            if (!FREE_SURAHS.includes(num)) {
+                showProModal();
+                return;
+            }
             currentSurahNum = num; document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active')); document.getElementById(`nav-${num}`).classList.add('active');
             const c = document.getElementById('content-area'); c.innerHTML = "";
             const data = window.APP_DATA.surahs.find(s => s.num === num); if (!data) return;
